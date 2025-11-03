@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipTier {
+  STANDARD
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+enum OrderStatus {
+  pending_payment
+  paid
+  cancelled
+  refunded
+}
+
+enum PaymentChannel {
+  alipay
+  wechat
+}
+
+enum PaymentStatus {
+  initiated
+  success
+  failed
+  timeout
+}
+
+model User {
+  userId         String    @id @default(uuid()) @map("user_id")
+  phoneNumber    String    @unique @map("phone_number")
+  passwordHash   String    @map("password_hash")
+  status         String
+  membershipTier MembershipTier @default(STANDARD) @map("membership_tier")
+  lastLoginAt    DateTime? @map("last_login_at")
+  carts          Cart?
+  orders         Order[]
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+}
+
+model Product {
+  productId     String       @id @default(uuid()) @map("product_id")
+  name          String
+  categoryId    String       @map("category_id")
+  description   String?
+  priceCents    Int          @map("price_cents")
+  specifications Json        @default("{}")
+  media         Json         @default("[]")
+  status        String
+  inventories   Inventory[]
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+}
+
+model Inventory {
+  inventoryId String  @id @default(uuid()) @map("inventory_id")
+  productId   String  @map("product_id")
+  skuCode     String  @map("sku_code")
+  availableQty Int    @map("available_qty")
+  reservedQty Int     @map("reserved_qty")
+  warehouseId String  @map("warehouse_id")
+  product     Product @relation(fields: [productId], references: [productId])
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([productId])
+  @@unique([productId, skuCode])
+}
+
+model Cart {
+  cartId    String    @id @default(uuid()) @map("cart_id")
+  userId    String    @unique @map("user_id")
+  subtotal  Int       @default(0) @map("subtotal_cents")
+  version   String    @default(uuid())
+  items     CartItem[]
+  user      User      @relation(fields: [userId], references: [userId])
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+}
+
+model CartItem {
+  itemId              String  @id @default(uuid()) @map("item_id")
+  cartId              String  @map("cart_id")
+  productId           String  @map("product_id")
+  skuCode             String  @map("sku_code")
+  quantity            Int
+  priceSnapshotCents  Int     @map("price_snapshot_cents")
+  addedAt             DateTime @default(now()) @map("added_at")
+  cart                Cart    @relation(fields: [cartId], references: [cartId])
+
+  @@index([cartId])
+  @@unique([cartId, skuCode])
+}
+
+model Order {
+  orderId            String            @id @default(uuid()) @map("order_id")
+  orderNumber        String            @unique @map("order_number")
+  userId             String            @map("user_id")
+  totalAmountCents   Int               @map("total_amount_cents")
+  items              Json              @default("[]")
+  shippingAddress    Json              @map("shipping_address")
+  invoiceInfo        Json              @map("invoice_info")
+  status             OrderStatus       @default(pending_payment)
+  expiresAt          DateTime?         @map("expires_at")
+  placedAt           DateTime          @default(now()) @map("placed_at")
+  paidAt             DateTime?         @map("paid_at")
+  user               User              @relation(fields: [userId], references: [userId])
+  payments           PaymentTransaction[]
+  inventoryLocks     InventoryReservation[]
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  @@index([userId])
+}
+
+model InventoryReservation {
+  reservationId String   @id @default(uuid()) @map("reservation_id")
+  orderId       String   @map("order_id")
+  inventoryId   String   @map("inventory_id")
+  quantity      Int
+  status        String   @default("reserved")
+  order         Order    @relation(fields: [orderId], references: [orderId])
+  inventory     Inventory @relation(fields: [inventoryId], references: [inventoryId])
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([orderId])
+  @@index([inventoryId])
+}
+
+model PaymentTransaction {
+  paymentId        String         @id @default(uuid()) @map("payment_id")
+  orderId          String         @map("order_id")
+  channel          PaymentChannel
+  amountCents      Int            @map("amount_cents")
+  providerTradeNo  String?        @map("provider_trade_no")
+  status           PaymentStatus  @default(initiated)
+  callbackPayload  Json?          @map("callback_payload")
+  expiresAt        DateTime?      @map("expires_at")
+  idempotencyKey   String         @unique @map("idempotency_key")
+  order            Order          @relation(fields: [orderId], references: [orderId])
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  @@index([orderId])
+}
+

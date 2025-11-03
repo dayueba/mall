@@ -1,0 +1,29 @@
+# mall Development Guidelines
+
+Auto-generated from all feature plans. Last updated: 2025-11-03
+
+## Active Technologies
+
+- Node.js 20.x（TypeScript 严格模式） + NestJS（结构化应用与依赖注入）、Prisma（PostgreSQL ORM 与迁移）、class-validator（DTO 校验）、Axios（第三方支付调用 HTTP 客户端） (001-build-mall-platform)
+
+## Project Structure
+
+```text
+src/
+tests/
+```
+
+## Commands
+
+npm test && npm run lint
+
+## Code Style
+
+Node.js 20.x（TypeScript 严格模式）: Follow standard conventions
+
+## Recent Changes
+
+- 001-build-mall-platform: Added Node.js 20.x（TypeScript 严格模式） + NestJS（结构化应用与依赖注入）、Prisma（PostgreSQL ORM 与迁移）、class-validator（DTO 校验）、Axios（第三方支付调用 HTTP 客户端）
+
+<!-- MANUAL ADDITIONS START -->
+<!-- MANUAL ADDITIONS END -->

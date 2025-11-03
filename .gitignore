@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.idea/
+.vscode/
+.DS_Store
+*.log
+.env*
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+tmp/
+backend/prisma/migrations/**/snapshot.json
+
